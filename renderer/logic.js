@@ -3,18 +3,19 @@ const Logic = (() => {
     hour = 60 * minute;
   function normalize(data = {}, now = Date.now()) {
     const legacy = [
-      "five_hour",
-      "seven_day",
-      "seven_day_sonnet",
-      "seven_day_opus",
-    ].map((key, i) => {
+      ["five_hour", "session"],
+      ["seven_day", "weekly_all"],
+      ["seven_day_sonnet", "weekly_scoped", "Sonnet"],
+      ["seven_day_opus", "weekly_scoped", "Opus"],
+      ["seven_day_fable", "weekly_scoped", "Fable"],
+    ].map(([key, kind, model]) => {
       const value = data?.[key];
       return (
         value && {
-          kind: i === 0 ? "session" : i === 1 ? "weekly_all" : "weekly_scoped",
+          kind,
+          model,
           percent: value.utilization,
           resets_at: value.resets_at,
-          model: ["", "", "Sonnet", "Opus"][i],
         }
       );
     });

@@ -156,3 +156,36 @@ test("model limits follow reported scope, never a preset model", () => {
     "Sonnet",
   );
 });
+
+test("Fable keeps its own weekly balance and reset in either format", () => {
+  const resets_at = new Date(end).toISOString();
+  const legacy = {
+    seven_day: { utilization: 44 },
+    seven_day_fable: { utilization: 69, resets_at },
+  };
+  const limits = [
+    { kind: "weekly_all", percent: 44 },
+    {
+      kind: "weekly_scoped",
+      scope: { model: { display_name: "Fable" } },
+      percent: 69,
+      resets_at,
+    },
+  ];
+  for (const data of [
+    legacy,
+    { limits },
+    { ...legacy, limits },
+    { ...legacy, limits: [] },
+  ]) {
+    const rows = normalize(data, now);
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0].left, 56);
+    assert.equal(rows[1].name, "Fable");
+    assert.equal(rows[1].scoped, true);
+    assert.equal(rows[1].left, 31);
+    assert.equal(rows[1].end, end);
+    assert.equal(normalize(data, end)[1].left, null);
+  }
+  assert.equal(normalize({ seven_day_fable: null }).length, 0);
+});
