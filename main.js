@@ -2,6 +2,7 @@ const {
   app,
   BrowserWindow,
   Tray,
+  Notification,
   Menu,
   ipcMain,
   nativeImage,
@@ -13,8 +14,8 @@ const fs = require("fs");
 const { fetchUsage } = require("./lib/usage");
 const { beginLogin, completeLogin } = require("./lib/auth");
 
-const POLL_MS = 10_000;
-const WIDTH = 320;
+const { createPoller } = require("./lib/poll");
+const WIDTH = 382;
 
 let win = null;
 let tray = null;
@@ -54,7 +55,12 @@ function validPosition(x, y) {
   if (typeof x !== "number" || typeof y !== "number") return false;
   return screen.getAllDisplays().some((d) => {
     const b = d.workArea;
-    return x >= b.x - 50 && x < b.x + b.width - 50 && y >= b.y - 20 && y < b.y + b.height - 50;
+    return (
+      x >= b.x - 50 &&
+      x < b.x + b.width - 50 &&
+      y >= b.y - 20 &&
+      y < b.y + b.height - 50
+    );
   });
 }
 
@@ -75,6 +81,7 @@ function createWindow() {
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
+      backgroundThrottling: false,
       nodeIntegration: false,
     },
   };
@@ -110,46 +117,23 @@ function createWindow() {
 
 // --- polling ----------------------------------------------------------------
 
-async function poll() {
-  let payload;
-  try {
-    const { data, plan } = await fetchUsage();
-    payload = { ok: true, data, plan, fetchedAt: Date.now() };
-  } catch (e) {
-    // The usage endpoint serves fresh data ~once/min; between allowed
-    // requests it 429s. Keep showing the last good data instead of an error.
-    if (e.code === "HTTP_429" && lastPayload && lastPayload.ok) {
-      return lastPayload;
-    }
-    payload = {
-      ok: false,
-      code: e.code === "HTTP_429" ? "RATE_LIMITED" : e.code || "ERROR",
-      message:
-        e.code === "HTTP_429"
-          ? "Server is rate-limiting usage checks; retrying automatically…"
-          : e.message,
-      fetchedAt: Date.now(),
-    };
-  }
+const poll = createPoller(fetchUsage, (payload, delay) => {
   lastPayload = payload;
-  if (payload.ok) {
-    const limits = (payload.data.limits || [])
-      .map((l) => `${l.kind}:${l.percent}%`)
-      .join(" ");
-    console.log(`[poll] ok — ${limits}`);
-  } else {
-    console.log(`[poll] ${payload.code}: ${payload.message}`);
-  }
   if (win && !win.isDestroyed()) win.webContents.send("usage:data", payload);
   updateTray(payload);
-  return payload;
-}
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(() => poll(), delay + 100);
+});
 
-function startPolling() {
-  clearInterval(pollTimer);
-  poll();
-  pollTimer = setInterval(poll, POLL_MS);
-}
+ipcMain.on("widget:notify", (_event, level) => {
+  if (![5, 10, 20, "reset"].includes(level) || !Notification.isSupported())
+    return;
+  const body =
+    level === "reset"
+      ? "Your Claude session has reset."
+      : "Session allowance reached " + level + "% remaining.";
+  new Notification({ title: "Claude usage", body }).show();
+});
 
 // --- tray -------------------------------------------------------------------
 
@@ -173,7 +157,10 @@ function updateTray(payload) {
 }
 
 function worstLimit(data) {
-  const limits = Array.isArray(data.limits) ? data.limits : [];
+  const limits = require("./renderer/logic")
+    .normalize(data)
+    .filter((l) => l.left !== null)
+    .map((l) => ({ percent: 100 - l.left }));
   if (!limits.length) return null;
   return limits.reduce((a, b) => (b.percent > a.percent ? b : a));
 }
@@ -196,7 +183,8 @@ function createTray() {
         label: "Start at login",
         type: "checkbox",
         checked: app.getLoginItemSettings().openAtLogin,
-        click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked }),
+        click: (item) =>
+          app.setLoginItemSettings({ openAtLogin: item.checked }),
       },
       { type: "separator" },
       { label: "Quit", click: () => app.quit() },
@@ -221,15 +209,21 @@ ipcMain.handle("auth:start", () => {
 ipcMain.handle("auth:submit", async (_e, pasted) => {
   try {
     await completeLogin(pasted);
-    await poll();
+    await poll(true);
     return { ok: true };
   } catch (e) {
     return { ok: false, message: e.message };
   }
 });
-ipcMain.on("widget:resize", (_e, height) => {
+ipcMain.on("widget:resize", (_e, height, width) => {
   if (win && Number.isFinite(height)) {
-    win.setContentSize(WIDTH, Math.max(40, Math.round(height)));
+    const bounds = win.getBounds();
+    const area = screen.getDisplayMatching(bounds).workArea;
+    const w = width === 320 ? 320 : WIDTH;
+    const h = Math.min(area.height, Math.max(40, Math.ceil(height)));
+    const x = Math.max(area.x, Math.min(bounds.x, area.x + area.width - w));
+    const y = Math.max(area.y, Math.min(bounds.y, area.y + area.height - h));
+    win.setBounds({ x, y, width: w, height: h });
   }
 });
 ipcMain.on("widget:hide", () => win && win.hide());
@@ -239,9 +233,11 @@ ipcMain.on("widget:quit", () => app.quit());
 
 app.whenReady().then(() => {
   if (process.platform === "darwin" && app.dock) app.dock.hide(); // menu-bar-only widget
+  if (process.platform === "win32")
+    app.setAppUserModelId("dev.afnan.claude-usage-widget");
   createWindow();
   createTray();
-  startPolling();
+  poll();
 });
 
 app.on("window-all-closed", () => {

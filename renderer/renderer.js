@@ -1,252 +1,625 @@
-const card = document.getElementById("card");
-const rowsEl = document.getElementById("rows");
-const messageEl = document.getElementById("message");
-const updatedEl = document.getElementById("updated");
-const planEl = document.getElementById("plan");
-const summaryEl = document.getElementById("summary");
-const loginEl = document.getElementById("login");
-const loginStep2 = document.getElementById("login-step2");
-const loginStatus = document.getElementById("login-status");
-const loginCode = document.getElementById("login-code");
-const loginBtn = document.getElementById("btn-login");
-const loginSubmitBtn = document.getElementById("btn-login-submit");
+const $ = (id) => document.getElementById(id);
+const paths = {
+  settings: "M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10M8 4v4m8 2v4M8 16v4",
+  close: "M6 6l12 12M6 18 18 6",
+  left: "M19 12H5m6-6-6 6 6 6",
+  bell: "M18 9a6 6 0 0 0-12 0c0 7-3 6-3 9h18c0-3-3-2-3-9M10 21q2 2 4 0",
+  down: "m6 9 6 6 6-6",
+  up: "m6 15 6-6 6 6",
+  clock: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2",
+  chart: "M3 18l6-7 4 4 8-10M15 5h6v6",
+  refresh: "M21 10a9 9 0 1 0-2 8M21 4v6h-6",
+  right: "m9 6 6 6-6 6",
+};
+const icon = (name) =>
+  '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' +
+  paths[name] +
+  '"/></svg>';
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((b) => (b.innerHTML = icon(b.dataset.icon)));
+document
+  .querySelectorAll(".logo")
+  .forEach(
+    (b) =>
+      (b.innerHTML =
+        '<svg aria-hidden="true" class="brand" viewBox="0 0 24 24">' +
+        Array.from(
+          { length: 12 },
+          (_, i) =>
+            '<path stroke-width="2.5" transform="rotate(' +
+            i * 30 +
+            ' 12 12)" d="M12 12l' +
+            (i % 2 ? ".5" : "-.3") +
+            " -" +
+            (i % 3 ? 10 : 9) +
+            '"/>',
+        ).join("") +
+        "</svg>"),
+  );
 
-let lastPayload = null;
-
-// --- helpers ----------------------------------------------------------------
-
-function labelFor(limit) {
-  const model = limit.scope && limit.scope.model && limit.scope.model.display_name;
-  switch (limit.kind) {
-    case "session":
-      return "Session (5h)";
-    case "weekly_all":
-      return "Weekly — all models";
-    case "weekly_scoped":
-      return model ? `Weekly — ${model}` : "Weekly — model";
-    default:
-      return model ? `${limit.kind} — ${model}` : limit.kind || "Limit";
+const api = typeof window.widget?.onUsage === "function" ? window.widget : null;
+const demo = !api;
+const names = {
+  Mountain: "Mountain sunset",
+  Japan: "Japanese countryside",
+  Aurora: "Arctic aurora",
+  Neon: "Cyberpunk skyline",
+  Mono: "Minimal monochrome",
+};
+const minute = 60000,
+  hour = minute * 60,
+  week = hour * 168;
+function load(key, fallback) {
+  if (demo) return fallback;
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
   }
 }
-
-function shortLabelFor(limit) {
-  const model = limit.scope && limit.scope.model && limit.scope.model.display_name;
-  if (limit.kind === "session") return "5h";
-  if (limit.kind === "weekly_all") return "Wk";
-  if (limit.kind === "weekly_scoped") return model ? model.slice(0, 5) : "Wk*";
-  return limit.kind || "?";
-}
-
-function resetsIn(iso) {
-  if (!iso) return "";
-  const ms = new Date(iso).getTime() - Date.now();
-  if (isNaN(ms)) return "";
-  if (ms <= 0) return "resetting…";
-  const m = Math.floor(ms / 60000);
-  const d = Math.floor(m / 1440);
-  const h = Math.floor((m % 1440) / 60);
-  const mm = m % 60;
-  if (d > 0) return `resets in ${d}d ${h}h`;
-  if (h > 0) return `resets in ${h}h ${mm}m`;
-  return `resets in ${mm}m`;
-}
-
-function normalizeLimits(data) {
-  if (Array.isArray(data.limits) && data.limits.length) {
-    return data.limits.map((l) => ({
-      label: labelFor(l),
-      short: shortLabelFor(l),
-      percent: typeof l.percent === "number" ? l.percent : 0,
-      severity: l.severity || "normal",
-      resetsAt: l.resets_at,
-    }));
+function save(key, value) {
+  if (demo) return;
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    $("storage").textContent = "Local preferences could not be saved.";
   }
-  // fallback for older/other response shapes
-  const out = [];
-  if (data.five_hour) {
-    out.push({
-      label: "Session (5h)",
-      short: "5h",
-      percent: data.five_hour.utilization || 0,
-      severity: "normal",
-      resetsAt: data.five_hour.resets_at,
+}
+const pref = {
+  theme: "Mountain",
+  layout: "Sundial",
+  days: 0,
+  levels: [],
+  quiet: false,
+  from: "22:00",
+  to: "07:00",
+  reset: false,
+  used: false,
+  absolute: false,
+  compact: false,
+  ...load("sundial", {}),
+};
+let points = Logic.retain(load("usage-history", []), pref.days, Date.now());
+let sent = load("alert-window", null);
+let latest = {},
+  limits = [],
+  session,
+  details = "",
+  panel = -1,
+  artKey = "",
+  activeDemo = 0;
+const rows = new Map();
+function persist() {
+  save("sundial", pref);
+  points = Logic.retain(points, pref.days, Date.now());
+  save("usage-history", pref.days ? points : null);
+}
+function text(el, str) {
+  if (el.textContent !== str) el.textContent = str;
+}
+const shortDate = (ts) =>
+  new Date(ts).toLocaleString([], {
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+const clock = (ts) =>
+  new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const pad = (n) => String(n).padStart(2, "0");
+const pct = (left, used = false) =>
+  left == null ? "—" : Math.round(used ? 100 - left : left) + "%";
+function remaining(end, short = false) {
+  if (!end) return "No reset time";
+  const s = Math.ceil((end - Date.now()) / 1000);
+  if (s <= 0) return "Awaiting update";
+  if (pref.absolute) return short ? shortDate(end) : clock(end);
+  if (s >= 86400)
+    return Math.floor(s / 86400) + "d " + Math.floor((s % 86400) / 3600) + "h";
+  const h = Math.floor(s / 3600),
+    m = Math.floor((s % 3600) / 60);
+  return short ? h + "h " + pad(m) + "m" : h + ":" + pad(m) + ":" + pad(s % 60);
+}
+function openPage(index) {
+  panel = index;
+  $("panel").hidden = index < 0;
+  $("viewport").scrollTop = 0;
+  if (index >= 0) {
+    $("page").textContent = ["Appearance", "Notifications", "Usage history"][
+      index
+    ];
+    ["design", "alerts", "past"].forEach(
+      (id, i) => ($(id).hidden = i !== index),
+    );
+    Array.from($("tabs").children).forEach((b, i) =>
+      b.setAttribute("aria-selected", index === i),
+    );
+    if (index === 0) drawThemes();
+    if (index === 2) historyView();
+  }
+  render();
+}
+function toggleDetail(key) {
+  details = details === key ? "" : key;
+  render();
+}
+function drawThemes() {
+  if ($("themes").children.length) return;
+  for (const [id, label] of Object.entries(names)) {
+    const b = document.createElement("button"),
+      thumb = document.createElement("canvas");
+    thumb.width = 1110;
+    thumb.height = 672;
+    landscape(0.62, false, id, thumb);
+    if (id === "Mono") thumb.style.filter = "grayscale(1)";
+    b.dataset.theme = id;
+    b.append(thumb, label);
+    b.onclick = () => {
+      pref.theme = id;
+      pref.layout = "Sundial";
+      persist();
+      openPage(-1);
+    };
+    $("themes").append(b);
+  }
+}
+function settings() {
+  $("layout").value = pref.layout;
+  $("environment").value = pref.theme;
+  $("days").value = String(pref.days);
+  for (const id of ["reset", "quiet"]) $(id).checked = pref[id];
+  for (const id of ["from", "to"]) {
+    $(id).value = pref[id];
+    $(id).disabled = !pref.quiet;
+  }
+  for (const c of document.querySelectorAll(".checks input"))
+    c.checked = pref.levels.includes(+c.value);
+  for (const b of $("themes").children)
+    b.setAttribute(
+      "aria-pressed",
+      pref.theme === b.dataset.theme && pref.layout === "Sundial",
+    );
+  $("bell").classList.toggle("active", pref.levels.length > 0 || pref.reset);
+}
+function historyView() {
+  const now = Date.now(),
+    recent = points.filter(
+      (p) => p.at >= now - 45 * minute && p.end === session?.end,
+    );
+  const path = recent
+    .map(
+      ({ at, left }, i) =>
+        (i ? "L" : "M") +
+        (28 + 264 * (1 - (now - at) / (45 * minute))) +
+        " " +
+        (73 - left * 0.65),
+    )
+    .join(" ");
+  $("graph").innerHTML =
+    '<text x="4" y="11">100</text><text x="8" y="43">50</text><text x="12" y="76">0</text><path d="M28 8H294M28 40H294M28 73H294" stroke="#ffffff20" stroke-dasharray="3 5"/><path d="' +
+    path +
+    '" stroke="#91d8c2" stroke-width="2.5"/>' +
+    recent
+      .map(
+        (p) =>
+          '<circle cx="' +
+          (28 + 264 * (1 - (now - p.at) / (45 * minute))) +
+          '" cy="' +
+          (73 - p.left * 0.65) +
+          '" r="2.7"/>',
+      )
+      .join("");
+  const forecast = Logic.forecast(points, now, session?.end);
+  $("stat").textContent = recent.length
+    ? recent.length +
+      " readings · " +
+      pct(recent[0].left) +
+      " → " +
+      pct(recent.at(-1).left) +
+      " left" +
+      (forecast ? " · " + forecast.rate.toFixed(1) + " pts/hr" : "")
+    : "No recent readings";
+  const days = new Map();
+  for (const p of points) {
+    const label = new Date(p.at).toLocaleDateString();
+    const entry = days.get(label) || { count: 0, min: 100 };
+    entry.count++;
+    entry.min = Math.min(entry.min, p.left);
+    days.set(label, entry);
+  }
+  $("records").textContent = Array.from(
+    days,
+    ([d, e]) => d + " · " + e.count + " readings · low " + pct(e.min),
+  )
+    .reverse()
+    .join("\n");
+  $("erase").disabled = !points.length;
+}
+function samplePoint(p, notify = true) {
+  points = Logic.record(points, p);
+  if (!notify) return;
+  const result = Logic.alerts(sent, p, p.at, pref);
+  sent = result.state;
+  save("alert-window", sent);
+  const level = result.events.at(-1);
+  if (level !== undefined) {
+    const message =
+      level === "reset"
+        ? "Session reset confirmed."
+        : "Session reached " + level + "% remaining.";
+    $("notice").textContent = message;
+    if (api) api.notify(level);
+    else {
+      $("demoAlert").textContent = message;
+      $("demoAlert").hidden = false;
+    }
+  }
+}
+function receive(payload) {
+  latest = payload;
+  limits = Logic.normalize(payload.data);
+  session = limits.find((l) => l.session);
+  if (payload.auth) {
+    points = [];
+    sent = null;
+    save("alert-window", null);
+    details = "";
+  }
+  if (payload.ok && session?.end && session.left != null) {
+    samplePoint({
+      at: payload.fetchedAt,
+      end: session.end,
+      left: session.left,
     });
   }
-  if (data.seven_day) {
-    out.push({
-      label: "Weekly — all models",
-      short: "Wk",
-      percent: data.seven_day.utilization || 0,
-      severity: "normal",
-      resetsAt: data.seven_day.resets_at,
-    });
+  persist();
+  if (payload.auth) {
+    pref.compact = false;
+    panel = -1;
+    $("panel").hidden = true;
   }
-  return out;
+  if (panel === 2) historyView();
+  render();
 }
-
-function agoText(ts) {
-  const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
-  if (s < 5) return "updated just now";
-  if (s < 60) return `updated ${s}s ago`;
-  return `updated ${Math.floor(s / 60)}m ago`;
+function meter(l, classic, used) {
+  let b = rows.get(l.key);
+  if (!b) {
+    b = document.createElement("button");
+    b.className = "meter";
+    b.innerHTML =
+      '<div class="line"><strong></strong><span></span><b></b></div><div class="rail"><div class="fill"></div></div><div class="marker"></div>';
+    b.onclick = () => toggleDetail(l.key);
+    rows.set(l.key, b);
+    if (l.session) $("rows").prepend(b);
+    else $("rows").append(b);
+  }
+  const label = l.session ? "Session (5h)" : l.name;
+  const value = l.left == null ? 0 : used ? 100 - l.left : l.left;
+  const pace =
+    l.weekly && l.end
+      ? Math.max(0, Math.min(100, (100 * (l.end - Date.now())) / week))
+      : null;
+  const tone =
+    l.left == null
+      ? "#8290a0"
+      : l.left <= 10
+        ? "#ff907b"
+        : l.left < (classic ? 30 : (pace ?? 20))
+          ? "#ffbd80"
+          : "#91d8c2";
+  b.style.setProperty("--tone", tone);
+  text(b.querySelector("strong"), label);
+  text(
+    b.querySelector("b"),
+    pct(l.left, used) + (l.left == null ? "" : used ? " used" : " left"),
+  );
+  b.querySelector(".fill").style.width = value + "%";
+  const mark = b.querySelector(".marker");
+  mark.hidden = pace == null || l.left == null;
+  mark.style.left = (used ? 100 - pace : pace) + "%";
+  b.title = label + (l.end ? " · " + shortDate(l.end) : "");
+  b.setAttribute("aria-expanded", details === l.key);
 }
-
-// --- rendering --------------------------------------------------------------
+function previewForecast() {
+  if (latest.stale || !latest.ok)
+    return latest.code === "HTTP_429"
+      ? "Rate limited · retry scheduled"
+      : "Forecast paused";
+  if (!session?.end || session.left == null)
+    return "Session estimate unavailable";
+  if (session.left === 0) return "Session limit reached";
+  const f = Logic.forecast(points, Date.now(), session.end);
+  if (!f) return "Waiting for a recent usage trend";
+  return f.minutes > 0
+    ? "Likely to run out " + f.minutes + " min before reset"
+    : "At this pace, within the session limit";
+}
+function describe() {
+  const l = limits.find((l) => l.key === details);
+  if (l) {
+    let desc = l.name + (l.end ? " · resets " + shortDate(l.end) : "");
+    if (l.weekly && l.end && l.left != null) {
+      const elapsed = Math.max(
+        0,
+        Math.min(100, 100 - (100 * (l.end - Date.now())) / week),
+      );
+      const diff = Math.round(100 - l.left - elapsed);
+      desc +=
+        "\n" +
+        pct(l.left, true) +
+        " used with " +
+        Math.round(elapsed) +
+        "% of the week elapsed. " +
+        (diff
+          ? Math.abs(diff) +
+            " pts " +
+            (diff > 0 ? "over" : "under") +
+            " even pace."
+          : "On pace.");
+    }
+    return desc;
+  }
+  if (details === "sun")
+    return "The sun tracks five hours of session time. Select the percentage to switch between left and used. Select the clock for local reset time.";
+  const f = Logic.forecast(points, Date.now(), session?.end);
+  return latest.ok && f
+    ? "Estimated from the last " +
+        f.span +
+        " minutes at " +
+        f.rate.toFixed(1) +
+        " percentage points per hour. " +
+        (f.minutes > 0 ? "Estimated limit at " + clock(f.at) + ". " : "") +
+        "Your pace can change."
+    : "Forecasts need three fresh readings over at least ten minutes, with measurable use in the same session. No forecasts while offline.";
+}
 
 function render() {
-  if (!lastPayload) return;
-
-  if (!lastPayload.ok) {
-    rowsEl.innerHTML = "";
-    summaryEl.textContent = "⚠ error";
-    messageEl.hidden = false;
-    messageEl.textContent = lastPayload.message || "Something went wrong.";
-    // offer sign-in when there's no usable login
-    loginEl.hidden = !["NO_CREDENTIALS", "REFRESH_FAILED"].includes(lastPayload.code);
-    updatedEl.textContent = agoText(lastPayload.fetchedAt);
-    requestResize();
+  const classic = pref.layout === "Classic",
+    compact = pref.compact;
+  $("widget").classList.toggle("classic", classic);
+  $("widget").classList.toggle("mono", pref.theme === "Mono");
+  $("widget").classList.toggle("offline", !!latest.stale);
+  $("full").hidden = compact || panel >= 0;
+  $("mini").hidden = !compact || panel >= 0;
+  $("classic").textContent = classic ? "Sundial" : "Classic";
+  $("flip").textContent = compact ? "Expand" : "Compact";
+  $("plan").textContent = String(latest.plan || "");
+  $("login").hidden = !latest.auth;
+  $("banner").hidden = !!latest.ok && !!limits.length;
+  $("banner").textContent = latest.stale
+    ? "Last known limits · " + latest.message
+    : latest.message || (latest.ok ? "No limits reported" : "Checking usage…");
+  const left = session?.left;
+  const v = pct(left, pref.used);
+  if ($("value").dataset.v !== v) {
+    $("value").dataset.v = v;
+    $("value").innerHTML = v.replace("%", "<small>%</small>");
+  }
+  text($("sense"), left == null ? "" : pref.used ? "used" : "left");
+  $("number").style.color = left != null && left <= 10 ? "#ffb586" : "";
+  const show = limits.filter((l) => classic || !l.session);
+  for (const [key, b] of rows)
+    if (!show.some((l) => l.key === key)) {
+      b.remove();
+      rows.delete(key);
+    }
+  for (const l of show) meter(l, classic, classic || pref.used);
+  text(
+    $("small"),
+    pct(left, classic || pref.used) +
+      (left == null ? "" : classic || pref.used ? " used" : " left"),
+  );
+  const lowest = limits
+    .filter((l) => !l.session && l.left != null)
+    .sort((a, b) => a.left - b.left)[0];
+  text(
+    $("limiting"),
+    lowest
+      ? (lowest.name === "All models" ? "Week" : lowest.name) +
+          " " +
+          pct(lowest.left, classic || pref.used)
+      : "",
+  );
+  $("pace").hidden = latest.auth || !limits.length;
+  $("pace").setAttribute("aria-expanded", !!details);
+  $("info").hidden = !details;
+  if (details) text($("info"), describe());
+  settings();
+  tick();
+}
+$("pace").innerHTML = icon("chart") + "<span></span>" + icon("right");
+$("countdown").innerHTML = icon("clock") + "<span></span>";
+function tick() {
+  const now = Date.now();
+  if (limits.some((l) => !l.expired && l.end && l.end <= now)) {
+    limits = Logic.normalize(latest.data, now);
+    session = limits.find((l) => l.session);
+    render();
     return;
   }
-
-  messageEl.hidden = true;
-  loginEl.hidden = true;
-  planEl.textContent = lastPayload.plan || "";
-  const limits = normalizeLimits(lastPayload.data);
-
-  rowsEl.innerHTML = "";
+  const age = Math.max(0, Math.floor((now - latest.fetchedAt) / 1000));
+  const ageText =
+    age < 5
+      ? "just now"
+      : age < 60
+        ? age + "s ago"
+        : Math.floor(age / 60) + "m ago";
+  const wait = Math.max(0, Math.ceil((latest.retry - now) / 1000));
+  text(
+    $("age"),
+    latest.retry && wait
+      ? "Retry in " + wait + "s" + (latest.stale ? " · " + ageText : "")
+      : latest.fetchedAt
+        ? "Updated " + ageText
+        : latest.message || "Checking…",
+  );
+  $("refresh").disabled = wait > 0;
+  $("age").title = latest.fetchedAt
+    ? "Last reading " + new Date(latest.fetchedAt).toLocaleString()
+    : "";
+  const time = remaining(session?.end);
+  text(
+    $("countdown").querySelector("span"),
+    session?.end && !session.expired
+      ? (pref.absolute ? "Resets at " : "Resets in ") + time
+      : time,
+  );
+  text($("shortTime"), latest.stale ? "Stale" : remaining(session?.end, true));
   for (const l of limits) {
-    const pct = Math.min(100, Math.max(0, l.percent));
-    const row = document.createElement("div");
-    row.className = `row sev-${l.severity}`;
-
-    const top = document.createElement("div");
-    top.className = "row-top";
-    const label = document.createElement("span");
-    label.className = "row-label";
-    label.textContent = l.label;
-    const pctEl = document.createElement("span");
-    pctEl.className = "row-pct";
-    pctEl.textContent = `${Math.round(pct)}%`;
-    top.append(label, pctEl);
-
-    const bar = document.createElement("div");
-    bar.className = "bar";
-    const fill = document.createElement("div");
-    fill.className = "bar-fill";
-    fill.style.width = `${pct}%`;
-    bar.append(fill);
-
-    const reset = document.createElement("div");
-    reset.className = "row-reset";
-    reset.textContent = resetsIn(l.resetsAt);
-
-    row.append(top, bar, reset);
-    rowsEl.append(row);
+    const row = rows.get(l.key);
+    if (row)
+      text(
+        row.querySelector(".line span"),
+        (l.weekly && pref.layout !== "Classic" ? "Weekly · " : "") +
+          remaining(l.end, !l.session),
+      );
   }
-
-  summaryEl.innerHTML = "";
-  for (const l of limits) {
-    const mini = document.createElement("span");
-    mini.className = "mini";
-    const dot = document.createElement("span");
-    dot.className = `mini-dot sev-${l.severity}`;
-    const txt = document.createElement("span");
-    txt.textContent = `${l.short} ${Math.round(l.percent)}%`;
-    mini.append(dot, txt);
-    summaryEl.append(mini);
+  text($("pace").querySelector("span"), previewForecast());
+  if (details === "forecast") text($("info"), describe());
+  const t = session?.end
+    ? Math.max(0, Math.min(1, 1 - (session.end - now) / (5 * hour)))
+    : 0;
+  const key = [
+    pref.theme,
+    Math.floor(t * 300),
+    latest.stale,
+    session?.end,
+  ].join(":");
+  if (key !== artKey) {
+    artKey = key;
+    landscape(t, latest.stale, pref.theme);
+    $("sky").style.opacity = session?.end ? "1" : ".3";
   }
-
-  updatedEl.textContent = agoText(lastPayload.fetchedAt);
-  requestResize();
+  if (
+    points.length &&
+    points[0].at < now - (pref.days ? pref.days * 24 : 1) * hour
+  ) {
+    persist();
+    if (panel === 2) historyView();
+  }
 }
-
-function requestResize() {
-  requestAnimationFrame(() => {
-    window.widget.resize(card.offsetHeight + 12); // card margin 6px each side
-  });
+function flip() {
+  pref.compact = !pref.compact;
+  persist();
+  openPage(-1);
 }
-
-// --- wiring -----------------------------------------------------------------
-
-window.widget.onUsage((payload) => {
-  lastPayload = payload;
+$("settings").onclick = () => openPage(0);
+$("bell").onclick = () => openPage(1);
+$("history").onclick = () => openPage(2);
+$("back").onclick = () => openPage(-1);
+Array.from($("tabs").children).forEach(
+  (b, i) => (b.onclick = () => openPage(i)),
+);
+$("pace").onclick = () => toggleDetail(details ? details : "forecast");
+$("sunTarget").onclick = () => toggleDetail("sun");
+$("number").onclick = () => {
+  pref.used = !pref.used;
+  persist();
   render();
-});
-
-document.getElementById("btn-refresh").addEventListener("click", () => {
-  window.widget.refresh();
-});
-
-document.getElementById("btn-hide").addEventListener("click", () => {
-  window.widget.hide();
-});
-
-const collapseBtn = document.getElementById("btn-collapse");
-collapseBtn.addEventListener("click", () => {
-  const collapsed = card.classList.toggle("collapsed");
-  collapseBtn.title = collapsed ? "Expand" : "Collapse";
+};
+$("countdown").onclick = () => {
+  pref.absolute = !pref.absolute;
+  persist();
+  tick();
+};
+$("expand").onclick = $("collapse").onclick = $("flip").onclick = flip;
+$("hide").onclick = () => api?.hide();
+$("refresh").onclick = () => api?.refresh();
+$("layout").onchange = () => {
+  pref.layout = $("layout").value;
+  persist();
+  openPage(-1);
+};
+$("classic").onclick = () => {
+  pref.layout = pref.layout === "Classic" ? "Sundial" : "Classic";
+  persist();
+  openPage(-1);
+};
+$("erase").onclick = () => {
+  points = [];
+  persist();
+  historyView();
+  render();
+};
+$("days").onchange = () => {
+  pref.days = +$("days").value;
+  persist();
+  historyView();
+};
+$("alerts").onchange = () => {
+  pref.levels = Array.from(
+    document.querySelectorAll(".checks input:checked"),
+    (c) => Number(c.value),
+  );
+  for (const id of ["reset", "quiet"]) pref[id] = $(id).checked;
+  for (const id of ["from", "to"]) if ($(id).value) pref[id] = $(id).value;
+  persist();
+  settings();
+};
+$("testAlert").onclick = () => {
+  $("notice").textContent = Logic.quiet(new Date(), pref)
+    ? "Muted during quiet hours."
+    : pref.levels.length
+      ? "Preview · " + pref.levels[0] + "% of this session remains."
+      : pref.reset
+        ? "Preview · Session reset confirmed."
+        : "Choose a notification above.";
+};
+$("sign").onclick = async () => {
+  $("sign").disabled = true;
   try {
-    localStorage.setItem("collapsed", collapsed ? "1" : "0");
-  } catch {}
-  requestResize();
-});
-
-if (localStorage.getItem("collapsed") === "1") {
-  card.classList.add("collapsed");
-  collapseBtn.title = "Expand";
-}
-
-// --- sign-in flow -----------------------------------------------------------
-
-loginBtn.addEventListener("click", async () => {
-  loginBtn.disabled = true;
-  loginStatus.classList.remove("error");
-  loginStatus.textContent = "Opening your browser… sign in, then copy the code shown and paste it below.";
-  loginStep2.hidden = false;
+    await api.authStart();
+    $("step").hidden = false;
+    $("code").focus();
+    $("message").textContent = "Paste the sign-in code from your browser.";
+  } catch {
+    $("message").textContent = "Could not start sign-in. Try again.";
+  } finally {
+    $("sign").disabled = false;
+  }
+};
+async function submit() {
+  if (!$("code").value.trim() || $("submit").disabled) return;
+  $("submit").disabled = true;
   try {
-    await window.widget.authStart();
-  } catch (e) {
-    loginStatus.classList.add("error");
-    loginStatus.textContent = "Could not open the browser. Try again.";
+    const res = await api.authSubmit($("code").value.trim());
+    if (!res.ok) throw Error();
+    $("message").textContent = "";
+    $("step").hidden = true;
+  } catch {
+    $("message").textContent = "Sign-in failed. Restart sign-in and try again.";
+  } finally {
+    $("submit").disabled = false;
+    $("code").value = "";
   }
-  loginBtn.disabled = false;
-  loginBtn.textContent = "Reopen sign-in page";
-  loginCode.focus();
-  requestResize();
-});
-
-async function submitLogin() {
-  const code = loginCode.value.trim();
-  if (!code) {
-    loginCode.focus();
-    return;
-  }
-  loginSubmitBtn.disabled = true;
-  loginStatus.classList.remove("error");
-  loginStatus.textContent = "Verifying…";
-  const result = await window.widget.authSubmit(code);
-  loginSubmitBtn.disabled = false;
-  if (result.ok) {
-    loginStatus.textContent = "";
-    loginCode.value = "";
-    loginStep2.hidden = true;
-    loginBtn.textContent = "Sign in with Claude";
-    // a successful submit already triggered a poll; render happens via onUsage
-  } else {
-    loginStatus.classList.add("error");
-    loginStatus.textContent = result.message || "Sign-in failed. Try again.";
-  }
-  requestResize();
 }
-
-loginSubmitBtn.addEventListener("click", submitLogin);
-loginCode.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") submitLogin();
+$("submit").onclick = submit;
+$("code").onkeydown = (e) => {
+  if (e.key === "Enter") submit();
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    details = "";
+    openPage(-1);
+  }
+  if (
+    e.key.toLowerCase() === "c" &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.repeat &&
+    !e.target.matches("input,select")
+  )
+    flip();
 });
-
-// keep countdowns and "updated Xs ago" fresh between polls
-setInterval(() => {
-  if (lastPayload) render();
-}, 30_000);
-
-requestResize();
+if (api) {
+  new ResizeObserver(() =>
+    api.resize(
+      Math.ceil($("widget").getBoundingClientRect().height) + 12,
+      pref.layout === "Classic" ? 320 : 382,
+    ),
+  ).observe($("widget"));
+  api.onUsage(receive);
+  render();
+}
+setInterval(tick, 1000);

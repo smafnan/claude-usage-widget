@@ -1,43 +1,245 @@
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'" />
-  <link rel="stylesheet" href="style.css" />
-  <title>Claude Usage</title>
-</head>
-<body>
-  <div id="card">
-    <div id="header">
-      <div id="brand">
-        <span id="dot"></span>
-        <span id="title">Claude usage</span>
-        <span id="plan"></span>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    />
+    <title>Claude usage · Sundial</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <div class="intro demo">
+        <b>Sundial</b><span>Interactive preview · 0.3</span>
       </div>
-      <div id="controls">
-        <button id="btn-refresh" title="Refresh now">&#x21bb;</button>
-        <button id="btn-collapse" title="Collapse"></button>
-        <button id="btn-hide" title="Hide (reopen from tray)">&#x2715;</button>
+      <div id="viewport">
+        <article id="widget" aria-label="Claude usage">
+          <section id="full">
+            <div id="scene">
+              <canvas
+                id="sky"
+                width="1110"
+                height="672"
+                aria-hidden="true"
+              ></canvas>
+              <header>
+                <span class="logo"></span><b>Claude</b><span id="plan"></span>
+                <div class="controls">
+                  <button
+                    class="ico"
+                    id="settings"
+                    title="Themes, alerts and history"
+                    aria-label="Settings"
+                    data-icon="settings"
+                  ></button
+                  ><button
+                    class="ico"
+                    id="collapse"
+                    title="Compact view (C)"
+                    aria-label="Compact view"
+                    data-icon="down"
+                  ></button
+                  ><button
+                    class="ico"
+                    id="hide"
+                    title="Hide to tray"
+                    aria-label="Hide"
+                    data-icon="close"
+                  ></button>
+                </div>
+              </header>
+              <div id="hero">
+                <div class="eyebrow">5-hour session</div>
+                <button id="number" title="Switch between remaining and used">
+                  <span id="value"></span><span id="sense"></span>
+                </button>
+                <button id="countdown" title="Toggle reset time"></button>
+              </div>
+              <button id="sunTarget" aria-label="Explain the sun path"></button>
+            </div>
+            <div id="below">
+              <div id="banner" role="status" hidden></div>
+              <div id="login" hidden>
+                <button id="sign">Sign in with Claude</button>
+                <div hidden id="step">
+                  <input
+                    autocomplete="off"
+                    id="code"
+                    type="password"
+                    placeholder="Paste code from browser"
+                  /><button id="submit">Complete sign-in</button>
+                </div>
+                <div id="message"></div>
+              </div>
+              <div id="rows"></div>
+              <button id="pace" aria-expanded="false"></button>
+              <div id="info" hidden></div>
+            </div>
+            <footer>
+              <div class="status">
+                <span class="dot"></span><span id="age"></span>
+              </div>
+              <button
+                class="ico"
+                id="history"
+                title="Usage history"
+                aria-label="History"
+                data-icon="chart"
+              ></button
+              ><button
+                id="bell"
+                class="ico"
+                title="Notifications"
+                aria-label="Notifications"
+                data-icon="bell"
+              ></button
+              ><button
+                id="refresh"
+                class="ico"
+                data-icon="refresh"
+                title="Refresh"
+                aria-label="Refresh"
+              ></button>
+            </footer>
+          </section>
+          <div id="mini" hidden>
+            <svg
+              style="width: 40px; height: 31px"
+              viewBox="0 0 44 30"
+              aria-hidden="true"
+            >
+              <path
+                d="M2 25Q22 -10 42 25"
+                stroke="#efb88c"
+                stroke-width="1.4"
+                stroke-dasharray="1 3"
+              />
+              <circle
+                id="orb"
+                cx="25"
+                cy="8"
+                r="5"
+                fill="#ffcb8e"
+                stroke="#ffdf9d"
+              /></svg
+            ><strong id="small"></strong><span id="shortTime"></span
+            ><b id="limiting"></b
+            ><button
+              class="ico"
+              id="expand"
+              title="Expand (C)"
+              aria-label="Expand"
+              data-icon="up"
+            ></button>
+          </div>
+
+          <section id="panel" hidden>
+            <header>
+              <button
+                id="back"
+                class="ico"
+                data-icon="left"
+                aria-label="Back"
+              ></button
+              ><b id="page"></b>
+            </header>
+            <nav id="tabs">
+              <button>Design</button><button>Alerts</button
+              ><button>History</button>
+            </nav>
+            <section id="design">
+              <p class="eyebrow">Appearance</p>
+              <div class="line">
+                <label for="layout">Widget style</label
+                ><select id="layout">
+                  <option>Sundial</option>
+                  <option>Classic</option>
+                </select>
+              </div>
+              <p class="eyebrow">Environment</p>
+              <div id="themes"></div>
+              <p>
+                Each sun follows the five-hour session. The white markers show
+                steady weekly usage.
+              </p>
+            </section>
+            <section id="alerts" hidden>
+              <p class="eyebrow">Session remaining</p>
+              <div class="checks">
+                <label><input type="checkbox" value="20" />20%</label
+                ><label><input type="checkbox" value="10" />10%</label
+                ><label><input type="checkbox" value="5" />5%</label>
+              </div>
+              <label
+                ><input id="reset" type="checkbox" />Notify when the session
+                resets</label
+              >
+              <p class="eyebrow">Do not disturb</p>
+              <label
+                ><input id="quiet" type="checkbox" />Quiet hours · local
+                time</label
+              >
+              <div class="line">
+                <input type="time" aria-label="Quiet from" id="from" />to<input
+                  type="time"
+                  aria-label="Quiet until"
+                  id="to"
+                />
+              </div>
+              <p>
+                Once per threshold per session. Quiet hours suppress alerts.
+                Reset alerts need a new reading.
+              </p>
+              <button id="testAlert">Preview notification</button>
+              <div id="notice" role="status"></div>
+            </section>
+            <section id="past" hidden>
+              <p class="eyebrow">Session remaining · last 45 min</p>
+              <svg
+                id="graph"
+                viewBox="0 0 300 82"
+                aria-label="Recent session allowance"
+              ></svg>
+              <p id="stat"></p>
+              <p class="eyebrow">Local history</p>
+              <div class="line">
+                <label for="days">Save readings</label
+                ><select id="days">
+                  <option value="0">Off</option>
+                  <option value="1">1 day</option>
+                  <option value="7">7 days</option>
+                  <option value="30">30 days</option>
+                </select>
+              </div>
+              <p>
+                Only timestamps, reset times and percentages. With saving off,
+                the last hour stays in memory.
+              </p>
+              <div id="records"></div>
+              <button id="erase">Clear history</button>
+            </section>
+            <div id="storage" role="status"></div>
+          </section>
+        </article>
       </div>
-    </div>
-    <div id="body">
-      <div id="rows"></div>
-      <div id="message" hidden></div>
-      <div id="login" hidden>
-        <button id="btn-login">Sign in with Claude</button>
-        <div id="login-step2" hidden>
-          <input id="login-code" type="text" spellcheck="false"
-                 placeholder="Paste the code from your browser" />
-          <button id="btn-login-submit">Complete sign-in</button>
-        </div>
-        <div id="login-status"></div>
+      <div id="demoAlert" role="status" hidden></div>
+      <nav class="lab demo" aria-label="Sample scenarios">
+        <button>Normal</button><button>Low</button><button>Offline</button
+        ><button>Reset</button><button>Missing</button>
+      </nav>
+      <div class="demo note">
+        <select id="environment" aria-label="Preview environment"></select
+        ><button id="classic">Classic</button><button id="flip">Compact</button>
       </div>
-      <div id="footer">
-        <span id="updated"></span>
+      <div class="demo hint">
+        Simulated usage · No sign-in or network access
       </div>
-    </div>
-    <div id="summary" hidden></div>
-  </div>
-  <script src="renderer.js"></script>
-</body>
+    </main>
+    <script src="logic.js"></script>
+    <script src="landscape.js"></script>
+    <script src="renderer.js"></script>
+  </body>
 </html>

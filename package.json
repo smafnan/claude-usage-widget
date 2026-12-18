@@ -1,7 +1,7 @@
 {
   "name": "claude-usage-widget",
   "productName": "Claude Usage",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Floating always-on-top widget showing Claude usage limits (Windows/macOS)",
   "main": "main.js",
   "author": "Afnan",
@@ -11,6 +11,8 @@
     "url": "https://github.com/smafnan/claude-usage-widget.git"
   },
   "scripts": {
+    "test": "node --test tests/*.test.js",
+    "preview": "node scripts/preview.js",
     "start": "electron .",
     "icons": "node scripts/gen-icon.js",
     "dist:win": "electron-builder --win",
