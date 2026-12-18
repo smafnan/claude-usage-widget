@@ -1,8 +1,8 @@
-# Claude Usage Widget
+# <img src="assets/tray.png" width="36" alt=""> Claude Usage Widget
 
 Keep Claude’s five-hour session and weekly limits visible while you work on Windows or macOS. See when each allowance resets, track your pace and choose a design that fits your desktop.
 
-**0.3.0 preview** · The design picker, forecasts, alerts and local history are on this feature branch. The [latest stable release](https://github.com/smafnan/claude-usage-widget/releases/latest) may have an earlier interface.
+**Sundial 0.3.1** adds a five-hour usage bar in both views, a smaller footprint and a new sunrise icon. [Download the latest published version](https://github.com/smafnan/claude-usage-widget/releases/latest).
 
 ## Choose a design
 
@@ -64,7 +64,7 @@ stored locally in Claude Code's own format/location
 (`~/.claude/.credentials.json`, or the Keychain on macOS), so Claude Code and
 the widget share one login.
 
-## Sundial · 0.3.0 preview
+## Sundial preview
 
 Run `npm run preview` and open `dist/Sundial.html` to try fictional readings without Electron or credentials. The offline demo simulates notifications and keeps changes in memory. Use Normal, Low, Offline, Reset and Missing to inspect different states.
 
@@ -137,3 +137,5 @@ binaries to a GitHub Release automatically.
 a few seconds after launch (used for screenshots/verification).
 `CLAUDE_CREDENTIALS_PATH=/some/file npm start` overrides the credentials
 location (useful for testing the signed-out state).
+
+The app, tray and header share one icon. Edit `assets/sundial.svg` and run `npm run icons` to regenerate both PNG sizes.

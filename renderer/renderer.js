@@ -19,26 +19,6 @@ const icon = (name) =>
 document
   .querySelectorAll("[data-icon]")
   .forEach((b) => (b.innerHTML = icon(b.dataset.icon)));
-document
-  .querySelectorAll(".logo")
-  .forEach(
-    (b) =>
-      (b.innerHTML =
-        '<svg aria-hidden="true" class="brand" viewBox="0 0 24 24">' +
-        Array.from(
-          { length: 12 },
-          (_, i) =>
-            '<path stroke-width="2.5" transform="rotate(' +
-            i * 30 +
-            ' 12 12)" d="M12 12l' +
-            (i % 2 ? ".5" : "-.3") +
-            " -" +
-            (i % 3 ? 10 : 9) +
-            '"/>',
-        ).join("") +
-        "</svg>"),
-  );
-
 const api = typeof window.widget?.onUsage === "function" ? window.widget : null;
 const demo = !api;
 const names = {

@@ -70,6 +70,7 @@ function createWindow() {
   const state = loadState();
   const opts = {
     width: WIDTH,
+    icon: path.join(__dirname, "assets", "icon.png"),
     height: 220,
     frame: false,
     transparent: true,

@@ -1,7 +1,7 @@
 {
   "name": "claude-usage-widget",
   "productName": "Claude Usage",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Claude usage for Windows and macOS with six designs, reset countdowns, forecasts and local alerts.",
   "main": "main.js",
   "author": "Afnan",
@@ -14,7 +14,7 @@
     "test": "node --test tests/*.test.js",
     "preview": "node scripts/preview.js",
     "start": "electron .",
-    "icons": "node scripts/gen-icon.js",
+    "icons": "electron scripts/gen-icon.js",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac"
   },
@@ -38,7 +38,7 @@
         "nsis"
       ],
       "icon": "assets/icon.png",
-      "signAndEditExecutable": false
+      "signAndEditExecutable": true
     },
     "nsis": {
       "artifactName": "Claude-Usage-Setup-${version}.exe"
