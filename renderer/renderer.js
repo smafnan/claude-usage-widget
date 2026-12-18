@@ -397,6 +397,19 @@ function describe() {
     : "Forecasts need three fresh readings over at least ten minutes, with measurable use in the same session. No forecasts while offline.";
 }
 
+function sessionBars(left, used) {
+  const amount = left == null ? null : used ? 100 - left : left;
+  for (const bar of document.querySelectorAll(".sessionBar")) {
+    bar.hidden = amount === null;
+    if (bar.hidden) continue;
+    const label = pct(left, used) + (used ? " used" : " left");
+    bar.setAttribute("aria-valuenow", String(amount));
+    bar.setAttribute("aria-valuetext", label);
+    bar.title = "5-hour session · " + label;
+    bar.style.setProperty("--tone", left <= 10 ? "#ff8775" : "var(--peach)");
+    bar.firstElementChild.style.width = amount + "%";
+  }
+}
 function render() {
   const classic = pref.layout === "Classic",
     compact = pref.compact;
@@ -414,6 +427,7 @@ function render() {
     ? "Last known limits · " + latest.message
     : latest.message || (latest.ok ? "No limits reported" : "Checking usage…");
   const left = session?.left;
+  sessionBars(left, classic || pref.used);
   const v = pct(left, pref.used);
   if ($("value").dataset.v !== v) {
     $("value").dataset.v = v;
@@ -430,7 +444,8 @@ function render() {
   for (const l of show) meter(l, classic, classic || pref.used);
   text(
     $("small"),
-    pct(left, classic || pref.used) +
+    "5h  " +
+      pct(left, classic || pref.used) +
       (left == null ? "" : classic || pref.used ? " used" : " left"),
   );
   const weekly = limits.find((l) => l.overall);
@@ -635,7 +650,7 @@ if (api) {
   new ResizeObserver(() =>
     api.resize(
       Math.ceil($("widget").getBoundingClientRect().height) + 12,
-      pref.layout === "Classic" ? 320 : 382,
+      pref.layout === "Classic" ? 310 : 340,
     ),
   ).observe($("widget"));
   api.onUsage(receive);

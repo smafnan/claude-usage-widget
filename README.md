@@ -19,7 +19,7 @@ The five illustrated designs are **Mountain sunset**, **Japanese countryside**, 
 
 **All models** is your overall weekly allowance. When Claude supplies a separate model allowance, the expanded widget labels it as a limit. For example, **Sonnet limit** refers to a quota. It doesn't identify the model running in your conversation. The widget leaves out model rows when Claude supplies none.
 
-Press **C** or click the chevron for compact mode. **Week** always means the combined weekly limit. If that limit is unavailable, the widget leaves the field out.
+The bar below the session percentage shows five-hour capacity. It follows the **left** or **used** setting. The sun tracks elapsed time separately. Press **C** or click the chevron for compact mode. **Week** always means the combined weekly limit. If that limit is unavailable, the widget leaves the field out.
 
 <img src="docs/compact.png" width="360" alt="Compact view showing five-hour capacity, reset countdown, weekly capacity and the palette button">
 

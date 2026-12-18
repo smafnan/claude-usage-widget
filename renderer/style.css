@@ -48,7 +48,7 @@ button svg {
   margin: auto;
 }
 main {
-  width: min(370px, 95vw);
+  width: min(328px, 95vw);
 }
 .intro,
 .lab {
@@ -105,7 +105,7 @@ footer,
   align-items: center;
 }
 header {
-  height: 54px;
+  height: 46px;
   position: relative;
   padding: 0 13px 0 18px;
   gap: 9px;
@@ -147,11 +147,11 @@ header b {
   top: 0;
   left: 0;
   width: 100%;
-  height: 224px;
+  height: 190px;
   pointer-events: none;
 }
 #scene {
-  height: 224px;
+  height: 190px;
   position: relative;
   isolation: isolate;
 }
@@ -159,7 +159,7 @@ header b {
   z-index: -1;
 }
 #hero {
-  margin: 12px 0 0 20px;
+  margin: 5px 0 0 17px;
   width: 48%;
   text-shadow: 0 1px 5px #17213885;
 }
@@ -172,12 +172,12 @@ header b {
   display: flex;
   align-items: baseline;
   gap: 7px;
-  margin: 1px 0 7px -2px;
+  margin: 1px 0 5px -2px;
   text-shadow: inherit;
 }
 #value {
-  font: 58px/1.04 Georgia;
-  letter-spacing: -3.7px;
+  font: 46px/1.04 Georgia;
+  letter-spacing: -2px;
 }
 #value small {
   font-size: 0.63em;
@@ -203,7 +203,7 @@ header b {
   position: absolute;
   width: 45%;
   right: 3%;
-  top: 53px;
+  top: 42px;
   height: 137px;
   border-radius: 50%;
 }
@@ -211,7 +211,7 @@ header b {
   background: #ffffff06;
 }
 #below {
-  padding: 0 20px;
+  padding: 0 16px;
 }
 .line {
   justify-content: space-between;
@@ -228,7 +228,7 @@ header b {
   display: block;
   width: 100%;
   text-align: left;
-  padding: 8px 0 12px;
+  padding: 5px 0 9px;
   position: relative;
 }
 .meter:hover {
@@ -244,8 +244,8 @@ header b {
 }
 .rail {
   position: relative;
-  margin: 8px 0 0;
-  height: 11px;
+  margin: 6px 0 0;
+  height: 9px;
   background: #394351;
   mask: repeating-linear-gradient(
     90deg,
@@ -261,11 +261,11 @@ header b {
 }
 .marker {
   position: absolute;
-  bottom: 8px;
+  bottom: 6px;
   width: 2px;
   border-radius: 2px;
   background: #fff5de;
-  height: 19px;
+  height: 15px;
   box-shadow: 0 0 0 1px #131c2c66;
 }
 .marker:after {
@@ -292,7 +292,7 @@ header b {
   color: #cbd5e3;
   font-size: 12px;
   width: 100%;
-  padding: 6px 0 13px;
+  padding: 4px 0 9px;
   text-align: left;
 }
 #pace svg {
@@ -325,7 +325,7 @@ header b {
 footer {
   margin: 0 18px;
   border-top: 1px solid #ffffff18;
-  min-height: 46px;
+  min-height: 38px;
   justify-content: space-between;
   font-size: 11.5px;
   color: var(--soft);
@@ -348,16 +348,16 @@ footer {
   color: var(--peach);
 }
 #mini {
-  height: 54px;
-  gap: 10px;
-  padding: 0 10px 0 14px;
+  height: 46px;
+  gap: 8px;
+  padding: 0 9px 0 13px;
   font-size: 12px;
   font-weight: 500;
   background: linear-gradient(110deg, #333547, #181e2c);
 }
 #mini strong {
   color: var(--peach);
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 600;
 }
 #mini .ico {
@@ -821,7 +821,7 @@ input[type="checkbox"] {
   border-radius: 10px;
 }
 .sample:has(.classic) main {
-  width: min(320px, 95vw);
+  width: min(298px, 95vw);
 }
 #widget {
   overflow-wrap: anywhere;
@@ -829,4 +829,49 @@ input[type="checkbox"] {
 button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.sessionBar {
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff38;
+  box-shadow: 0 0 0 1px #14182c55;
+}
+#hero .sessionBar {
+  height: 7px;
+  width: 132px;
+  max-width: 100%;
+  margin-bottom: 6px;
+}
+#miniSession {
+  flex: none;
+}
+#mini .sessionBar {
+  height: 4px;
+  margin-top: 4px;
+}
+#mini > svg {
+  display: none;
+}
+#mini #shortTime {
+  white-space: nowrap;
+  font-size: 11.5px;
+}
+#mini #limiting {
+  font-size: 11.5px;
+}
+#mini .ico {
+  width: 25px;
+}
+#plan {
+  max-width: 60px;
+}
+#number #sense {
+  font-size: 13px;
+}
+#hero #countdown {
+  font-size: 11.5px;
+}
+#panel #themes button {
+  font-size: 11px;
 }

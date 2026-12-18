@@ -57,6 +57,16 @@
                 <button id="number" title="Switch between remaining and used">
                   <span id="value"></span><span id="sense"></span>
                 </button>
+                <div
+                  class="sessionBar"
+                  role="meter"
+                  aria-label="Five-hour session"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  hidden
+                >
+                  <div class="fill"></div>
+                </div>
                 <button id="countdown" title="Toggle reset time"></button>
               </div>
               <button id="sunTarget" aria-label="Explain the sun path"></button>
@@ -125,9 +135,22 @@
                 r="5"
                 fill="#ffcb8e"
                 stroke="#ffdf9d"
-              /></svg
-            ><strong id="small"></strong><span id="shortTime"></span
-            ><b id="limiting"></b
+              />
+            </svg>
+            <div id="miniSession">
+              <strong id="small"></strong>
+              <div
+                class="sessionBar"
+                role="meter"
+                aria-label="Five-hour session"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                hidden
+              >
+                <div class="fill"></div>
+              </div>
+            </div>
+            <span id="shortTime"></span><b id="limiting"></b
             ><button
               class="ico"
               id="miniDesign"

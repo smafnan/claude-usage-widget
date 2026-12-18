@@ -15,7 +15,7 @@ const { fetchUsage } = require("./lib/usage");
 const { beginLogin, completeLogin } = require("./lib/auth");
 
 const { createPoller } = require("./lib/poll");
-const WIDTH = 382;
+const WIDTH = 340;
 
 let win = null;
 let tray = null;
@@ -219,7 +219,7 @@ ipcMain.on("widget:resize", (_e, height, width) => {
   if (win && Number.isFinite(height)) {
     const bounds = win.getBounds();
     const area = screen.getDisplayMatching(bounds).workArea;
-    const w = width === 320 ? 320 : WIDTH;
+    const w = width === 310 ? 310 : WIDTH;
     const h = Math.min(area.height, Math.max(40, Math.ceil(height)));
     const x = Math.max(area.x, Math.min(bounds.x, area.x + area.width - w));
     const y = Math.max(area.y, Math.min(bounds.y, area.y + area.height - h));
