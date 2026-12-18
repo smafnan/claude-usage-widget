@@ -1,10 +1,27 @@
 # Claude Usage Widget
 
-A tiny always-on-top floating widget for **Windows and macOS** that shows your
-Claude plan usage limits (session 5-hour window, weekly, and per-model weekly
-caps) on top of whatever you're working on.
+Keep Claude’s five-hour session and weekly limits visible while you work on Windows or macOS. See when each allowance resets, track your pace and choose a design that fits your desktop.
 
-![Sundial environments using fictional readings](docs/environments.png)
+**0.3.0 preview** · The design picker, forecasts, alerts and local history are on this feature branch. The [latest stable release](https://github.com/smafnan/claude-usage-widget/releases/latest) may have an earlier interface.
+
+## Choose a design
+
+Click the **palette** beside the chevron in either view. Select a thumbnail to apply it immediately. The desktop app remembers your choice. The preview uses fictional data and starts fresh when reloaded.
+
+<p align="center">
+  <img src="docs/sundial.png" width="345" alt="Sundial showing session and weekly limits, with a palette button in the header">
+  <img src="docs/design-picker.png" width="345" alt="Six designs with Japanese countryside selected">
+</p>
+
+The five illustrated designs are **Mountain sunset**, **Japanese countryside**, **Arctic aurora**, **Cyberpunk skyline** and **Minimal monochrome**. The sun follows the session clock. For a simpler view of usage bars, choose **Classic**.
+
+### Which limit am I seeing?
+
+**All models** is your overall weekly allowance. When Claude supplies a separate model allowance, the expanded widget labels it as a limit. For example, **Sonnet limit** refers to a quota. It doesn't identify the model running in your conversation. The widget leaves out model rows when Claude supplies none.
+
+Press **C** or click the chevron for compact mode. **Week** always means the combined weekly limit. If that limit is unavailable, the widget leaves the field out.
+
+<img src="docs/compact.png" width="360" alt="Compact view showing five-hour capacity, reset countdown, weekly capacity and the palette button">
 
 ## Download
 
@@ -17,16 +34,11 @@ Grab the latest build from the
 | Windows — installer | `Claude-Usage-Setup-<version>.exe` |
 | macOS — Intel + Apple Silicon | `Claude-Usage-<version>-mac.dmg` |
 
-**The builds are unsigned**, so the OS will warn on first launch:
-
-- **Windows** SmartScreen: click *More info* → *Run anyway*.
-- **macOS** Gatekeeper: after copying to Applications, run
-  `xattr -cr "/Applications/Claude Usage.app"` once (or right-click the app →
-  *Open*).
+The builds are unsigned. Download only from a release you trust. If your device requires signed apps, build from reviewed source or consult your administrator.
 
 ## Features
 
-- Frameless, draggable card that stays above all windows (even fullscreen apps)
+- Frameless, draggable card that stays above ordinary windows
 - Live progress bars for every limit Claude reports, colored by severity
   (green → amber → red), with "resets in…" countdowns
 - **Built-in Claude sign-in** — no other tools required (and if you already use
@@ -56,7 +68,7 @@ the widget share one login.
 
 Run `npm run preview` and open `dist/Sundial.html` to try fictional readings without Electron or credentials. The offline demo simulates notifications and keeps changes in memory. Use Normal, Low, Offline, Reset and Missing to inspect different states.
 
-- Choose a landscape or Classic mode via the sliders. The sun follows elapsed time in a five-hour session. Choose the percentage for used or remaining and the clock for local reset time. Press **C** for compact mode.
+- In Sundial, select the percentage to switch between used and remaining. Select the countdown to see local reset time.
 - White marks on weekly meters show a steady pace. Choose a meter for details. Model and overall allowances can have different bases.
 - The estimate divides remaining allowance by the average consumption rate over up to 45 minutes of the same session. It needs at least three readings spanning ten minutes, one percentage point of consumption and a reading within five minutes. Offline, stale and expired windows pause the estimate. Changes in activity can invalidate it.
 - The bell offers opt-in 20%, 10% and 5% reminders and a reset notification. Crossing several thresholds together triggers the most urgent one. Quiet hours use local time and skip missed alerts. A new window must be observed within 30 minutes of reset for the reset alert. The app must be running. Notification delivery depends on OS permissions.

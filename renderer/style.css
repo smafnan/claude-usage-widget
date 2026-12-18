@@ -584,20 +584,55 @@ input[type="checkbox"] {
 }
 #themes {
   display: grid;
-  gap: 5px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 15px 0;
 }
 #themes button {
-  display: flex;
+  display: grid;
+  grid-template-rows: 72px auto;
   align-items: center;
-  gap: 12px;
-  padding: 6px;
-  text-align: left;
-  font-size: 13px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #ffffff18;
+  padding-bottom: 7px;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 10px;
+}
+#themes button:hover {
+  border-color: #fff8;
+}
+#themes button[aria-pressed="true"] {
+  border-color: #ffb381;
+}
+#themes button[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  border-radius: 50%;
+  background: #ffbe91;
+  color: #132130;
+  width: 18px;
+  height: 18px;
+  font-weight: 700;
 }
 #themes canvas {
-  border-radius: 5px;
-  width: 68px;
-  height: 33px;
+  width: 100%;
+  height: 72px;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+#mini #expand {
+  margin-left: 0;
+}
+#mini .ico {
+  flex: 0 0 26px;
+}
+#mini #limiting {
+  min-width: 0;
 }
 #graph {
   width: 100%;

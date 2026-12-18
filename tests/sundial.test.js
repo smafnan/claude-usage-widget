@@ -132,3 +132,27 @@ test("one in-flight request, cached values during 429, exponential recovery and 
   assert.equal((await poll()).ok, true);
   assert.equal(delay, 60000);
 });
+
+test("model limits follow reported scope, never a preset model", () => {
+  const cases = normalize({
+    limits: [
+      { kind: "weekly_all", percent: 51 },
+      {
+        kind: "weekly_scoped",
+        scope: { model: { display_name: "Opus" } },
+        percent: 20,
+      },
+      { kind: "weekly_scoped", percent: 11 },
+    ],
+  });
+  assert.deepEqual(
+    cases.map((x) => x.name),
+    ["All models", "Opus", "Model limit"],
+  );
+  assert.equal(cases.filter((x) => x.overall).length, 1);
+  assert.equal(normalize({ seven_day: { utilization: 4 } }).length, 1);
+  assert.equal(
+    normalize({ seven_day_sonnet: { utilization: 12 } })[0].name,
+    "Sonnet",
+  );
+});

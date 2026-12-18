@@ -23,12 +23,18 @@ const Logic = (() => {
     return limits.filter(Boolean).map((l, i) => {
       const end = Date.parse(l.resets_at) || null;
       const expired = end !== null && end <= now;
+      const model = [
+        l.scope?.model?.display_name,
+        l.model?.display_name,
+        l.model,
+      ].find((v) => typeof v === "string" && v.trim());
       const name =
         l.kind === "session"
           ? "Session"
           : l.kind === "weekly_all"
             ? "All models"
-            : l.scope?.model?.display_name || l.model || l.kind || "Other";
+            : model ||
+              (l.kind === "weekly_scoped" ? "Model limit" : l.kind || "Other");
       const used =
         Number.isFinite(l.percent) && l.percent >= 0 && l.percent <= 100
           ? l.percent
@@ -37,6 +43,8 @@ const Logic = (() => {
         key: String(l.kind) + ":" + i,
         name: String(name),
         session: l.kind === "session",
+        overall: l.kind === "weekly_all",
+        scoped: l.kind === "weekly_scoped",
         weekly: l.kind?.startsWith?.("weekly"),
         left: expired || used === null ? null : 100 - used,
         end,

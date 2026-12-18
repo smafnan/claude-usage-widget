@@ -2,7 +2,7 @@
   "name": "claude-usage-widget",
   "productName": "Claude Usage",
   "version": "0.3.0",
-  "description": "Floating always-on-top widget showing Claude usage limits (Windows/macOS)",
+  "description": "Claude usage for Windows and macOS with six designs, reset countdowns, forecasts and local alerts.",
   "main": "main.js",
   "author": "Afnan",
   "license": "MIT",

@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const paths = {
-  settings: "M4 6h4m4 0h8M4 12h10m4 0h2M4 18h2m4 0h10M8 4v4m8 2v4M8 16v4",
+  settings:
+    "M12 3C6 3 2 7 2 12s4 9 9 9c2 0 3-1 2-3s0-3 2-3h3c6 0 5-12-6-12Z M7 12h.3M10 8h.3M15 8h.3M18 11h.3",
   close: "M6 6l12 12M6 18 18 6",
   left: "M19 12H5m6-6-6 6 6 6",
   bell: "M18 9a6 6 0 0 0-12 0c0 7-3 6-3 9h18c0-3-3-2-3-9M10 21q2 2 4 0",
@@ -126,7 +127,7 @@ function openPage(index) {
   $("panel").hidden = index < 0;
   $("viewport").scrollTop = 0;
   if (index >= 0) {
-    $("page").textContent = ["Appearance", "Notifications", "Usage history"][
+    $("page").textContent = ["Choose design", "Notifications", "Usage history"][
       index
     ];
     ["design", "alerts", "past"].forEach(
@@ -146,26 +147,41 @@ function toggleDetail(key) {
 }
 function drawThemes() {
   if ($("themes").children.length) return;
-  for (const [id, label] of Object.entries(names)) {
+  for (const [id, label] of Object.entries({ ...names, Classic: "Classic" })) {
     const b = document.createElement("button"),
       thumb = document.createElement("canvas");
     thumb.width = 1110;
     thumb.height = 672;
-    landscape(0.62, false, id, thumb);
+    if (id === "Classic") {
+      const c = thumb.getContext("2d");
+      c.fillStyle = "#16161b";
+      c.fillRect(0, 0, 1110, 672);
+      for (const [i, color] of ["#76c9a1", "#76c9a1", "#ffb35d"].entries()) {
+        const y = 175 + i * 136;
+        c.fillStyle = "#454554";
+        c.fillRect(112, y, 886, 38);
+        c.fillStyle = color;
+        c.fillRect(112, y, [470, 330, 736][i], 38);
+        c.fillStyle = "#bcbac2";
+        c.fillRect(112, y - 42, [230, 370, 180][i], 14);
+      }
+    } else landscape(0.62, false, id, thumb);
     if (id === "Mono") thumb.style.filter = "grayscale(1)";
     b.dataset.theme = id;
     b.append(thumb, label);
     b.onclick = () => {
-      pref.theme = id;
-      pref.layout = "Sundial";
+      pref.layout = id === "Classic" ? "Classic" : "Sundial";
+      if (id !== "Classic") pref.theme = id;
       persist();
       openPage(-1);
+      $(pref.compact ? "miniDesign" : "settings").focus({
+        preventScroll: true,
+      });
     };
     $("themes").append(b);
   }
 }
 function settings() {
-  $("layout").value = pref.layout;
   $("environment").value = pref.theme;
   $("days").value = String(pref.days);
   for (const id of ["reset", "quiet"]) $(id).checked = pref[id];
@@ -178,7 +194,7 @@ function settings() {
   for (const b of $("themes").children)
     b.setAttribute(
       "aria-pressed",
-      pref.theme === b.dataset.theme && pref.layout === "Sundial",
+      (pref.layout === "Classic" ? "Classic" : pref.theme) === b.dataset.theme,
     );
   $("bell").classList.toggle("active", pref.levels.length > 0 || pref.reset);
 }
@@ -294,7 +310,11 @@ function meter(l, classic, used) {
     if (l.session) $("rows").prepend(b);
     else $("rows").append(b);
   }
-  const label = l.session ? "Session (5h)" : l.name;
+  const label = l.session
+    ? "Session (5h)"
+    : l.scoped && l.name !== "Model limit"
+      ? l.name + " limit"
+      : l.name;
   const value = l.left == null ? 0 : used ? 100 - l.left : l.left;
   const pace =
     l.weekly && l.end
@@ -338,7 +358,10 @@ function previewForecast() {
 function describe() {
   const l = limits.find((l) => l.key === details);
   if (l) {
-    let desc = l.name + (l.end ? " · resets " + shortDate(l.end) : "");
+    let desc =
+      (l.scoped ? "Weekly model limit · " : "") +
+      l.name +
+      (l.end ? " · resets " + shortDate(l.end) : "");
     if (l.weekly && l.end && l.left != null) {
       const elapsed = Math.max(
         0,
@@ -378,7 +401,7 @@ function render() {
   const classic = pref.layout === "Classic",
     compact = pref.compact;
   $("widget").classList.toggle("classic", classic);
-  $("widget").classList.toggle("mono", pref.theme === "Mono");
+  $("widget").classList.toggle("mono", !classic && pref.theme === "Mono");
   $("widget").classList.toggle("offline", !!latest.stale);
   $("full").hidden = compact || panel >= 0;
   $("mini").hidden = !compact || panel >= 0;
@@ -410,17 +433,12 @@ function render() {
     pct(left, classic || pref.used) +
       (left == null ? "" : classic || pref.used ? " used" : " left"),
   );
-  const lowest = limits
-    .filter((l) => !l.session && l.left != null)
-    .sort((a, b) => a.left - b.left)[0];
+  const weekly = limits.find((l) => l.overall);
   text(
     $("limiting"),
-    lowest
-      ? (lowest.name === "All models" ? "Week" : lowest.name) +
-          " " +
-          pct(lowest.left, classic || pref.used)
-      : "",
+    weekly ? "Week " + pct(weekly.left, classic || pref.used) : "",
   );
+  $("limiting").title = "Weekly allowance across all models";
   $("pace").hidden = latest.auth || !limits.length;
   $("pace").setAttribute("aria-expanded", !!details);
   $("info").hidden = !details;
@@ -504,7 +522,12 @@ function flip() {
   persist();
   openPage(-1);
 }
-$("settings").onclick = () => openPage(0);
+$("miniDesign").onclick = $("settings").onclick = () => {
+  openPage(0);
+  $("themes")
+    .querySelector('[aria-pressed="true"]')
+    ?.focus({ preventScroll: true });
+};
 $("bell").onclick = () => openPage(1);
 $("history").onclick = () => openPage(2);
 $("back").onclick = () => openPage(-1);
@@ -526,11 +549,7 @@ $("countdown").onclick = () => {
 $("expand").onclick = $("collapse").onclick = $("flip").onclick = flip;
 $("hide").onclick = () => api?.hide();
 $("refresh").onclick = () => api?.refresh();
-$("layout").onchange = () => {
-  pref.layout = $("layout").value;
-  persist();
-  openPage(-1);
-};
+
 $("classic").onclick = () => {
   pref.layout = pref.layout === "Classic" ? "Sundial" : "Classic";
   persist();

@@ -34,12 +34,6 @@ function simulate(id) {
               resets_at: new Date(end).toISOString(),
             },
             { kind: "weekly_all", percent: low ? 71 : 44, resets_at: weekly },
-            {
-              kind: "weekly_scoped",
-              percent: low ? 96 : 69,
-              resets_at: weekly,
-              scope: { model: { display_name: "Sonnet" } },
-            },
           ],
   };
   $("demoAlert").hidden = true;

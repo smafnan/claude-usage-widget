@@ -31,8 +31,9 @@
                   <button
                     class="ico"
                     id="settings"
-                    title="Themes, alerts and history"
-                    aria-label="Settings"
+                    title="Choose design"
+                    aria-label="Choose design"
+                    aria-controls="themes"
                     data-icon="settings"
                   ></button
                   ><button
@@ -129,6 +130,14 @@
             ><b id="limiting"></b
             ><button
               class="ico"
+              id="miniDesign"
+              title="Choose design"
+              aria-label="Choose design"
+              aria-controls="themes"
+              data-icon="settings"
+            ></button
+            ><button
+              class="ico"
               id="expand"
               title="Expand (C)"
               aria-label="Expand"
@@ -151,16 +160,7 @@
               ><button>History</button>
             </nav>
             <section id="design">
-              <p class="eyebrow">Appearance</p>
-              <div class="line">
-                <label for="layout">Widget style</label
-                ><select id="layout">
-                  <option>Sundial</option>
-                  <option>Classic</option>
-                </select>
-              </div>
-              <p class="eyebrow">Environment</p>
-              <div id="themes"></div>
+              <div id="themes" role="group" aria-label="Widget designs"></div>
               <p>
                 Each sun follows the five-hour session. The white markers show
                 steady weekly usage.
